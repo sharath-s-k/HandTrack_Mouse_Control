@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: virtual_mouse_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    networks:
+      - virtual_mouse_network
+
+  backend:
+    build: .
+    container_name: virtual_mouse_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+    environment:
+      - MONGODB_URI=mongodb+srv://sharathsk:Kingshsk14@cluster0.owswnuy.mongodb.net/news-aggregator?retryWrites=true&w=majority&appName=Cluster0
+      - SECRET_KEY=your-secret-key-change-this
+    depends_on:
+      - mongodb
+    networks:
+      - virtual_mouse_network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  mongodb_data:
+
+networks:
+  virtual_mouse_network:
+    driver: bridge
+

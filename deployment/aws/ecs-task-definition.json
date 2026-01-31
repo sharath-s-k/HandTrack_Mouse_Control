@@ -1,0 +1,75 @@
+{
+  "family": "virtual-mouse",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "containerDefinitions": [
+    {
+      "name": "ai-service",
+      "image": "YOUR_ECR_REPO/ai-service:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8001,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "MODEL_PATH",
+          "value": "/app/models/gesture_model.h5"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/virtual-mouse",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ai-service"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8001/health')\""],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3
+      }
+    },
+    {
+      "name": "backend",
+      "image": "YOUR_ECR_REPO/backend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "MONGODB_URL",
+          "value": "mongodb://mongodb:27017"
+        },
+        "name": "AI_SERVICE_URL",
+          "value": "http://ai-service:8001"
+        }
+      ],
+      "dependsOn": [
+        {
+          "containerName": "ai-service",
+          "condition": "HEALTHY"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/virtual-mouse",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "backend"
+        }
+      }
+    }
+  ]
+}
+
